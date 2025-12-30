@@ -1,12 +1,120 @@
-SEEDs:
-  RANDOM_STATE: 42
+EXPERIMENT_NAME: "MedMNIST_SSL_SOTA_2025"
+SEED: 42
+DEVICE: "mps"
 
-TRAIN:
-  BATCH_SIZE: 64
-  EPOCHS: 100
-  LEARNING_RATE: 0.001
-  WEIGHT_DECAY: 0.0001
-  MOMENTUM: 0.9
-  LR_SCHEDULER:
-    STEP_SIZE: 30
-    GAMMA: 0.1
+# --- EĞİTİM MODU SEÇİMİ ---
+TRAIN_MODE: "linear_probing"
+
+# --- SSL & DOMAIN GEN AYARLARI ---
+SSL:
+  EMA_ALPHA: 0.999
+  DELTA: 0.05 # De-biased Teacher threshold
+  RAMPUP_EPOCHS: 10
+  UNLABELED_RATIO: 0.9
+
+# --- MODELLER VE ÖZEL REÇETELER ---
+MODELS:
+  current_active: "convnext_v2"
+
+  # 1. ConvNeXt V2: Modern CNN Kralı
+  convnext_v2:
+    name: "convnextv2_tiny.fcmae_ft_in22k_in1k"
+    linear_probing:
+      optimizer: "adamw"
+      learning_rate: 0.001
+      weight_decay: 0.0001
+      epochs: 20
+    fine_tuning:
+      optimizer: "adamw"
+      learning_rate: 0.0005
+      weight_decay: 0.05 # ConvNeXt yüksek WD sever
+      epochs: 100
+
+  # 2. Swin Transformer V2: Lokal-Global İlişki Uzmanı
+  swin_v2:
+    name: "swinv2_tiny_window7_224"
+    linear_probing:
+      optimizer: "adamw"
+      learning_rate: 0.0005 # Transformerlar probing'de bile daha hassastır
+      weight_decay: 0.0001
+      epochs: 20
+    fine_tuning:
+      optimizer: "adamw"
+      learning_rate: 0.000025 # Çok düşük LR (instabiliteyi önlemek için)
+      weight_decay: 0.03
+      epochs: 100
+
+  # 3. EfficientNet V2: Verimlilik ve Performans Dengesi
+  efficientnet_v2:
+    name: "tf_efficientnetv2_s.in21k_ft_in1k"
+    linear_probing:
+      optimizer: "adamw"
+      learning_rate: 0.002 # CNN yapısı daha agresif LR kaldırır
+      weight_decay: 0.00001
+      epochs: 20
+    fine_tuning:
+      optimizer: "adamw"
+      learning_rate: 0.0001
+      weight_decay: 0.00001 # EfficientNet genelde düşük WD ile daha iyi sonuç verir
+      epochs: 100
+
+  # 4. ResNet50: Klasik ve Güvenilir Baseline
+  resnet50:
+    name: "resnet50.a1_in1k"
+    linear_probing:
+      optimizer: "sgd" # ResNet için LP'de en stabil yol
+      learning_rate: 0.05 # SGD için yüksek LR şart
+      momentum: 0.9
+      weight_decay: 0.0001
+      epochs: 20
+    fine_tuning:
+      optimizer: "adamw" # Fine-tuning'de modern hassasiyet için AdamW
+      learning_rate: 0.00005
+      weight_decay: 0.05
+      epochs: 100
+
+  dinov3_base:
+    name: "timm/vit_base_patch16_dinov3.lvd1689m"
+    linear_probing:
+      optimizer: "adamw"
+      learning_rate: 0.001 # Base modeller probing'de çok stabil cevap verir
+      weight_decay: 0.01 # Hafif bir WD, kafa katmanının genellemesine yardım eder
+      epochs: 20
+    fine_tuning:
+      optimizer: "adamw"
+      learning_rate: 0.00003 # 3e-5: Öğrendiği evrensel bilgiyi bozmamak için
+      weight_decay: 0.03 # Domain Generalization için yüksek WD şart
+      epochs: 100
+
+  h_optimus_giant:
+    name: "bioptimus/H-optimus-1"
+    target_size: 224 # Standart ViT girişi
+
+    linear_probing:
+      optimizer: "adamw"
+      learning_rate: 0.0005 # Dev modellerde gradyan patlamasını önlemek için düşük LR
+      weight_decay: 0.01
+      epochs: 10 # Bilgi birikimi çok yüksek, hızlı yakınsar
+
+    fine_tuning:
+      optimizer: "adamw"
+      learning_rate: 0.000005 # 5e-6: Çok hassas günceleme
+      weight_decay: 0.1 # Dev modelin ezberlemesini (overfitting) engellemek için yüksek WD
+      epochs: 50 # Uzun eğitime gerek kalmayabilir
+
+  titan_giant:
+    name: "MahmoodLab/TITAN"
+    target_size: 224
+
+    linear_probing:
+      optimizer: "adamw"
+      learning_rate: 0.0002 # Dev modellerde gradyan patlamasını önlemek için çok düşük LR
+      weight_decay: 0.01
+      epochs: 10 # TITAN özellikleri zaten çok güçlü, kafa katmanı hızlı oturur
+
+    fine_tuning:
+      optimizer: "adamw"
+      learning_rate: 0.000002 # 2e-6: Pretrained ağırlıklara sadece "fısıldamak" için
+      weight_decay: 0.1 # Dev modelin OrganAMNIST'i ezberlemesini önlemek için yüksek WD
+      epochs: 50
+      gradient_accumulation_steps: 4 # M2 Pro'da bellek yönetimi için kritik

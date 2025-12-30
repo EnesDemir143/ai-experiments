@@ -14,5 +14,6 @@ dependencies = [
     "pyyaml",
     "numpy",
     "scikit-learn",
-    "tqdm"
+    "tqdm",
+    "timm"
 ]
