@@ -25,9 +25,8 @@ class UnlabeledDataset(Dataset):
         self.strong_transform = strong_transform
 
     def __getitem__(self, idx):
-        img, _ = self.subset[idx]  # Etiketi atıyoruz
+        img, _ = self.subset[idx]
 
-        # De-biased/Mean Teacher için aynı görüntünün iki versiyonu
         img_weak = self.weak_transform(img) if self.weak_transform else img
         img_strong = self.strong_transform(img) if self.strong_transform else img
 
@@ -51,7 +50,6 @@ class SSLMedmnistManager:
             config["SEEDs"]["RANDOM_STATE"] if config and "seed" in config else 42
         )
 
-        # Veriyi bölme (Labeled %10 - Unlabeled %90 gibi)
         labeled_idx, unlabeled_idx = train_test_split(
             np.arange(len(base_dataset)),
             test_size=unlabeled_percentage / 100,
