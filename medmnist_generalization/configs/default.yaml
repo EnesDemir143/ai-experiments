@@ -1,1 +1,2 @@
-# Eğitim parametreleri (lr, batch_size, threshold vb.)
+SEEDs:
+  RANDOM_STATE: 42
