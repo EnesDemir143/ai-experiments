@@ -27,32 +27,30 @@ data_flag_test2 = "organsmnist"
 DataClass = getattr(medmnist, INFO[data_flag_train]["python_class"])
 
 
-train_dataset_raw = DataClass(
-    split="train",
-    download=True,
-)
+train_dataset_raw = DataClass(split="train", download=True, as_rgb=True)
 logger.info(f"Train dataset: {data_flag_train}, size: {len(train_dataset_raw)}")
 
-val_dataset_raw = DataClass(
-    split="val",
-    download=True,
-)
+val_dataset_raw = DataClass(split="val", download=True, as_rgb=True)
 logger.info(f"Validation dataset: {data_flag_train}, size: {len(val_dataset_raw)}")
 
 test_dataset_raw1 = getattr(medmnist, INFO[data_flag_test2]["python_class"])(
-    split="test",
-    download=True,
+    split="test", download=True, as_rgb=True
 )
 logger.info(f"Test dataset 1: {data_flag_test2}, size: {len(test_dataset_raw1)}")
 
 test_dataset_raw2 = getattr(medmnist, INFO[data_flag_test1]["python_class"])(
-    split="test",
-    download=True,
+    split="test", download=True, as_rgb=True
 )
 logger.info(f"Test dataset 2: {data_flag_test1}, size: {len(test_dataset_raw2)}")
 
 train_mean, train_std = get_mean_std(train_dataset_raw)
 logger.info(f"Train dataset mean: {train_mean}, std: {train_std}")
+
+target_size = 224  # Transfer Learning için standart
+current_size = 28  # MedMNIST orijinal boyutu
+
+total_padding = target_size - current_size
+pad_val = total_padding // 2
 
 
 # --- WEAK TRANSFORM (Teacher İçin) ---
@@ -63,6 +61,8 @@ train_weak_transform = transforms.Compose(
         transforms.RandomVerticalFlip(p=0.5),
         transforms.ToTensor(),
         transforms.Normalize(mean=[train_mean], std=[train_std]),
+        # Orijinal veriyi bozmadan etrafını 0 (siyah) ile doldurur
+        transforms.Pad(pad_val, fill=0, padding_mode="constant"),
     ]
 )
 
@@ -72,14 +72,12 @@ train_strong_transform = transforms.Compose(
     [
         transforms.RandomHorizontalFlip(p=0.5),
         transforms.RandomVerticalFlip(p=0.5),
-        # 1. Geometrik Zorlama: Rotasyon ve Kaydırma
         transforms.RandomAffine(degrees=15, translate=(0.1, 0.1), scale=(0.9, 1.1)),
-        # 2. Yoğunluk/Parlaklık Değişimi (Medikal görüntülerde kontrast önemlidir)
         transforms.ColorJitter(brightness=0.2, contrast=0.2),
-        # 3. Gürültü Ekleme (Mean Teacher'ın vurguladığı noise ihtiyacı)
         transforms.RandomApply([transforms.GaussianBlur(kernel_size=3)], p=0.3),
         transforms.ToTensor(),
         transforms.Normalize(mean=[train_mean], std=[train_std]),
+        transforms.Pad(pad_val, fill=0, padding_mode="constant"),
     ]
 )
 
@@ -117,6 +115,7 @@ val_transform = transforms.Compose(
     [
         transforms.ToTensor(),
         transforms.Normalize(mean=[train_mean], std=[train_std]),
+        transforms.Pad(pad_val, fill=0, padding_mode="constant"),
     ]
 )
 
