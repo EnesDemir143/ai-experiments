@@ -1,14 +1,15 @@
 import medmnist
 import yaml
 from medmnist import INFO
-from src.dataset import LabeledDataset, SSLMedmnistManager
-from src.logger import setup_logger
-from src.utils import get_mean_std
 from torch.utils.data import DataLoader
 from torchvision import transforms
 
+from src.dataset import LabeledDataset, SSLMedmnistManager
+from src.logger import setup_logger
+from src.utils import get_mean_std
+
 # Config yükleme
-CONFIG_PATH = "ai-experiments/medmnist_generalization/configs/default.yaml"
+CONFIG_PATH = "configs/default.yaml"
 with open(CONFIG_PATH, "r") as f:
     config = yaml.safe_load(f)
 
@@ -58,7 +59,6 @@ logger.info(f"Train dataset mean: {train_mean}, std: {train_std}")
 # Makale: Öğretmenin 'temiz' bir hedef üretmesi için sadece temel geometrik değişimler önerilir.
 train_weak_transform = transforms.Compose(
     [
-        transforms.ToPILImage(),
         transforms.RandomHorizontalFlip(p=0.5),
         transforms.RandomVerticalFlip(p=0.5),
         transforms.ToTensor(),
@@ -70,7 +70,6 @@ train_weak_transform = transforms.Compose(
 # Makale: Öğrencinin 'abstract invariances' (soyut değişmezlikler) öğrenmesi için yoğun gürültü/artırım şarttır.
 train_strong_transform = transforms.Compose(
     [
-        transforms.ToPILImage(),
         transforms.RandomHorizontalFlip(p=0.5),
         transforms.RandomVerticalFlip(p=0.5),
         # 1. Geometrik Zorlama: Rotasyon ve Kaydırma
@@ -116,7 +115,6 @@ logger.info("Unlabeled DataLoader oluşturuldu.")
 # Validation ve Test setleri için transform
 val_transform = transforms.Compose(
     [
-        transforms.ToPILImage(),
         transforms.ToTensor(),
         transforms.Normalize(mean=[train_mean], std=[train_std]),
     ]

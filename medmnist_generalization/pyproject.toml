@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=45", "wheel", "setuptools-scm>=6.2"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "medmnist_generalization"
+version = "0.1.0"
+description = "Mean Teacher vs De-biased Teacher on MedMNIST for Domain Gen"
+requires-python = ">=3.8"
+dependencies = [
+    "torch",
+    "torchvision",
+    "medmnist",
+    "pyyaml",
+    "numpy",
+    "scikit-learn",
+    "tqdm"
+]
