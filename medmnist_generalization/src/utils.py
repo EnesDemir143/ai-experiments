@@ -1,4 +1,5 @@
 import numpy as np
+import torch
 
 
 class SigmoidRampup:
@@ -12,3 +13,13 @@ class SigmoidRampup:
             return float(np.exp(-5.0 * (1.0 - p) ** 2))
         else:
             return 1.0
+
+
+def get_mean_std(dataset):
+    # dataset.imgs: (N, 28, 28) formatındadır
+    data = torch.from_numpy(dataset.imgs).float() / 255.0
+
+    mean = data.mean()
+    std = data.std()
+
+    return mean.item(), std.item()
